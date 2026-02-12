@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>The 10 Rupee Effect</title>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        :root {
+            --jazz-red: #B22846;
+            --warm-bg: #FFF5F2;
+            --text-dark: #2D1E22;
+            --accent-gold: #D4AF37;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+        body {
+            background: var(--warm-bg);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            color: var(--text-dark);
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 400px;
+            height: 100%;
+            max-height: 850px;
+            background: white;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            box-shadow: 0 0 50px rgba(0,0,0,0.1);
+        }
+
+        .header-section {
+            background: linear-gradient(135deg, #B22846, #8C1C36);
+            color: white;
+            padding: 35px 25px 30px;
+            border-bottom-left-radius: 40px;
+            border-bottom-right-radius: 40px;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+            box-shadow: 0 10px 25px rgba(178, 40, 70, 0.3);
+        }
+
+        .psych-trigger {
+            font-size: 1.4rem;
+            font-weight: 700;
+            line-height: 1.4;
+            margin-bottom: 10px;
+            animation: fadeInDown 1s ease-out;
+        }
+
+        .psych-trigger span { color: #FFD700; text-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .sub-trigger { font-size: 0.9rem; opacity: 0.9; font-weight: 400; }
+
+        .content-body {
+            padding: 20px 25px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .qr-card {
+            background: white;
+            border: 1px solid #eee;
+            border-radius: 25px;
+            padding: 25px 20px;
+            text-align: center;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.04);
+            position: relative;
+            margin-top: -10px;
+        }
+
+        .qr-wrapper {
+            width: 160px;
+            height: 160px;
+            margin: 0 auto 15px;
+            padding: 10px;
+            border-radius: 20px;
+            border: 2px dashed var(--jazz-red);
+            position: relative;
+            animation: softPulse 3s infinite;
+        }
+
+        .qr-img { width: 100%; height: 100%; object-fit: contain; border-radius: 10px; }
+        .qr-label { font-weight: 700; color: var(--jazz-red); font-size: 1.1rem; margin-bottom: 5px; }
+
+        .input-group { text-align: left; }
+        label { display: block; font-size: 0.8rem; font-weight: 700; color: #555; margin-bottom: 6px; letter-spacing: 0.5px; text-transform: uppercase; }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #eee;
+            border-radius: 12px;
+            font-size: 1rem;
+            outline: none;
+            transition: 0.3s;
+        }
+        input[type="text"]:focus { border-color: var(--jazz-red); }
+
+        .upload-btn {
+            background: #f8f8f8;
+            width: 100%;
+            padding: 15px;
+            border-radius: 12px;
+            border: 2px dashed #ccc;
+            cursor: pointer;
+            text-align: center;
+            font-weight: 600;
+            color: #666;
+            transition: 0.2s;
+            font-size: 0.9rem;
+        }
+        .upload-btn:hover { background: #fff0f3; border-color: var(--jazz-red); color: var(--jazz-red); }
+        .preview-img { max-width: 100%; height: 80px; object-fit: cover; border-radius: 8px; display: none; margin: 10px auto 0; }
+
+        .donate-btn {
+            background: var(--jazz-red);
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 18px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(178, 40, 70, 0.4);
+            transition: transform 0.2s ease;
+            margin-top: 10px;
+        }
+        .donate-btn:active { transform: scale(0.96); }
+        .donate-btn:disabled { background: #ccc; box-shadow: none; }
+
+        .progress-container { display: none; margin-top: 10px; }
+        .progress-bar { height: 6px; width: 100%; background: #eee; border-radius: 10px; overflow: hidden; }
+        .progress-fill { height: 100%; width: 0%; background: var(--jazz-red); transition: width 0.3s; }
+        .progress-text { font-size: 0.8rem; color: var(--jazz-red); text-align: center; margin-bottom: 4px; font-weight: 600; }
+        
+        /* ADDED: Status Log for Error Messages */
+        .status-log { font-size: 0.85rem; text-align: center; margin-top: 10px; font-weight: 600; min-height: 20px; }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            z-index: 100;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .modal-card {
+            background: white;
+            width: 100%;
+            max-width: 350px;
+            border-radius: 30px;
+            padding: 40px 25px;
+            text-align: center;
+            animation: popUp 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            border-top: 5px solid var(--accent-gold);
+        }
+        .blessing-text {
+            font-family: 'Georgia', serif;
+            font-size: 1.3rem;
+            font-style: italic;
+            color: #333;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+        .modal-btn {
+            background: var(--accent-gold);
+            color: #333;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 30px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes softPulse { 0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(178, 40, 70, 0.2); } 50% { transform: scale(1.02); box-shadow: 0 0 0 10px rgba(178, 40, 70, 0); } 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(178, 40, 70, 0); } }
+        @keyframes popUp { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header-section">
+        <div class="psych-trigger">
+            "If 10 rupees changes nothing for you,<br>
+            <span>it changes everything for someone."</span>
+        </div>
+        <div class="sub-trigger">Be the reason someone smiles today.</div>
+    </div>
+
+    <div class="content-body">
+        
+        <div class="qr-card">
+            <div class="qr-label">Scan to Donate 10/-</div>
+            <div class="qr-wrapper">
+                <img src="https://drive.google.com/thumbnail?id=1TYiFer7cBo1JwVQ7mAKRrKbb1QU3WnPb&sz=w1000" alt="Scan QR" class="qr-img">
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label>Who is the hero today?</label>
+            <input type="text" id="userName" placeholder="Your Generous Name">
+        </div>
+
+        <div class="input-group">
+            <label>Upload Screenshot (Verification)</label>
+            <div class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                <span>📸 Tap to Select Image</span>
+            </div>
+            <input type="file" id="fileInput" accept="image/*" style="display: none" onchange="handleFileSelect(this)">
+            <img id="preview" class="preview-img">
+        </div>
+
+        <button id="verifyBtn" class="donate-btn" onclick="processDonation()">
+            Turn Money into Hope
+        </button>
+
+        <div class="progress-container" id="progressContainer">
+            <div class="progress-text" id="progressText">Connecting hearts...</div>
+            <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+        
+        <div id="statusLog" class="status-log"></div>
+
+    </div>
+</div>
+
+<div class="modal-overlay" id="successModal">
+    <div class="modal-card">
+        <div style="font-size: 3rem; margin-bottom: 10px;">✨</div>
+        <div class="blessing-text" id="finalBlessing">
+            "May Allah always have you enough to give, and never need to ask."
+        </div>
+        <button class="modal-btn" onclick="closeModal()">Keep the Light</button>
+    </div>
+</div>
+
+<script>
+    // Variables
+    let selectedFile = null;
+    let progressInterval = null; // Store interval ID to stop it if validation fails
+    const btn = document.getElementById('verifyBtn');
+    const progressContainer = document.getElementById('progressContainer');
+    const progressFill = document.getElementById('progressFill');
+    const progressText = document.getElementById('progressText');
+    const statusLog = document.getElementById('statusLog');
+
+    // Handle File Preview
+    function handleFileSelect(input) {
+        if (input.files && input.files[0]) {
+            selectedFile = input.files[0];
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = document.getElementById('preview');
+                img.src = e.target.result;
+                img.style.display = 'block';
+                btn.innerText = "Verify & Receive Blessing";
+                btn.style.backgroundColor = "#28a745"; 
+                statusLog.textContent = ""; // Clear errors on new upload
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    // Process Donation
+    function processDonation() {
+        if (!selectedFile) {
+            alert("Please select the screenshot of your 10 rupee transfer first.");
+            return;
+        }
+
+        // Reset UI
+        btn.disabled = true;
+        btn.style.opacity = "0.7";
+        btn.style.backgroundColor = "#B22846"; 
+        progressContainer.style.display = "block";
+        statusLog.textContent = "";
+        
+        const steps = [
+            { width: "20%", text: "Reading Receipt..." },
+            { width: "50%", text: "Verifying Amount..." },
+            { width: "80%", text: "Confirming Kindness..." },
+            { width: "95%", text: "Almost there..." }
+        ];
+
+        let stepIndex = 0;
+        
+        // Start Progress Bar
+        progressInterval = setInterval(() => {
+            if(stepIndex < steps.length) {
+                progressFill.style.width = steps[stepIndex].width;
+                progressText.innerText = steps[stepIndex].text;
+                stepIndex++;
+            }
+        }, 600);
+
+        // OCR Logic
+        Tesseract.recognize(
+            selectedFile,
+            'eng',
+            { logger: m => console.log(m) }
+        ).then(({ data: { text } }) => {
+            
+            // --- STRICT VERIFICATION LOGIC ---
+    
+            let lowerText = text.toLowerCase().replace(/\s/g, '');
+
+            // Define Targets
+            const targetName = "toabdulmoizbhatti"; // Expecting no spaces
+            const targetNumber = "03269503023";
+            const successConfirmation = "transactionsuccessful";
+            const confirmBank = "transferredtojazzcash";
+
+            console.log("Normalized Text for Check:", lowerText);
+            
+            if (lowerText.includes(targetName) && lowerText.includes(targetNumber) && lowerText.includes(successConfirmation) && lowerText.includes(confirmBank)) {
+                console.log("Verification Passed!");
+                finishProcessing();
+            } else {
+                console.log("Verification Failed");
+                clearInterval(progressInterval); // Stop progress
+                progressContainer.style.display = "none"; // Hide progress
+                
+                // Show Error
+                statusLog.textContent = "❌ Details not found. Receipt is not showing 'To Abdul Moiz Bhatti', '03269503023' and 'Successful'.";
+                statusLog.style.color = "#D8000C";
+                
+                // Reset Button
+                btn.disabled = false;
+                btn.style.opacity = "1";
+                btn.innerText = "Try Again / Upload Clearer Image";
+            }
+            
+        }).catch(err => {
+            console.error(err);
+            clearInterval(progressInterval);
+            statusLog.textContent = "⚠️ Error reading image. Please try again.";
+            btn.disabled = false;
+        });
+    }
+
+    function finishProcessing() {
+        clearInterval(progressInterval);
+        progressFill.style.width = "100%";
+        progressText.innerText = "Verified!";
+        
+        setTimeout(() => {
+            triggerSuccess();
+        }, 800);
+    }
+
+    function triggerSuccess() {
+        // Confetti
+        confetti({
+            particleCount: 150,
+            spread: 70,
+            origin: { y: 0.6 },
+            colors: ['#B22846', '#D4AF37', '#FFF']
+        });
+
+        // Personalize Blessing
+        const name = document.getElementById('userName').value;
+        const blessingEl = document.getElementById('finalBlessing');
+        
+        if(name) {
+            blessingEl.innerHTML = `"${name}, the amount was small, but your heart is big.<br><br>May Allah always have you enough to give, and never need to ask."`;
+        } else {
+            blessingEl.innerHTML = `"The amount was small, but your heart is big.<br><br>May Allah always have you enough to give, and never need to ask."`;
+        }
+
+        document.getElementById('successModal').style.display = "flex";
+        
+        // Reset UI
+        btn.disabled = false;
+        btn.style.opacity = "1";
+        btn.innerText = "Turn Money into Hope";
+        progressContainer.style.display = "none";
+        statusLog.textContent = "";
+    }
+
+    function closeModal() {
+        document.getElementById('successModal').style.display = "none";
+        document.getElementById('preview').style.display = "none";
+        document.getElementById('fileInput').value = "";
+    }
+</script>
+
+</body>
+</html>
