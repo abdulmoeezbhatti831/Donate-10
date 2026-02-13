@@ -327,11 +327,10 @@
             const targetName = "toabdulmoizbhatti"; // Expecting no spaces
             const targetNumber = "03269503023";
             const successConfirmation = "transactionsuccessful";
-            const confirmBank = "transferredtojazzcash";
 
             console.log("Normalized Text for Check:", lowerText);
             
-            if (lowerText.includes(targetName) && lowerText.includes(targetNumber) && lowerText.includes(successConfirmation) && lowerText.includes(confirmBank)) {
+            if (lowerText.includes(targetName) && lowerText.includes(targetNumber) && lowerText.includes(successConfirmation)) {
                 console.log("Verification Passed!");
                 finishProcessing();
             } else {
@@ -404,4 +403,5 @@
 </script>
 
 </body>
+
 </html>
